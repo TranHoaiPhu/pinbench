@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "pinbench",
+  "front_man": "pinbench_coordinator",
+  "available": false,
+  "reason": "Static browser bundle; public peer access runs through the CORS-enabled action bridge."
+}

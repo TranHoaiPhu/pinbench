@@ -1,0 +1,87 @@
+{
+  "brand": "PinBench Hardware Assistant",
+  "networks": [
+    {
+      "name": "pinbench",
+      "front_man": "pinbench_coordinator",
+      "hocon": "./pinbench.network.json",
+      "description": "Audit ESP32-S3, STM32F411, and Arduino UNO R4 pinouts for electrical DRC faults, size LiPo battery budgets and BOM cost, export board_pins.h, seal SHA-256 build dossiers, and estimate IoT cloud/AI operating costs.",
+      "tags": [
+        "agentified-website",
+        "embedded-systems",
+        "hardware-drc",
+        "iot"
+      ],
+      "sample_queries": [
+        "Audit the current ESP32-S3 bench for electrical conflicts, 3.3V regulator load, and battery runtime.",
+        "Load the Fault Demo preset, explain every DRC error found, and fix the wiring so DRC passes.",
+        "Switch to Arduino UNO R4 Minima and check whether BME280 and SSD1306 OLED are electrically safe.",
+        "Size a 3000 mAh battery at 15% active duty cycle and seal a build dossier for Tran Hoai Phu labeled Weather Node Rev A.",
+        "Estimate monthly cloud and AI model operating cost for 50 of these ESP32-S3 nodes sending hourly telemetry.",
+        "Can PinBench purchase these parts for me or flash my ESP32 over USB?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://pricing-beacon-hub.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only Pricing Beacon in allowed_peers after explicit visitor consent, plus page-local hardware actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "pinbench",
+    "front_man": "pinbench_coordinator",
+    "available": false,
+    "reason": "Static browser bundle; public peer access runs through the CORS-enabled action bridge."
+  },
+  "theme": {
+    "primary": "#1b4965"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "pinbench",
+        "front_man": "pinbench_coordinator",
+        "aliases": [
+          "pinbench",
+          "pinbench_coordinator"
+        ],
+        "url": "pinbench"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_bench_state",
+      "audit_hardware_spec",
+      "configure_board",
+      "set_peripheral",
+      "set_power_profile",
+      "seal_build_dossier"
+    ]
+  }
+}

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PinBench - Embedded Pinout, Electrical DRC &amp; Power Budget Workbench</title>
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./script.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <div id="bench-root" class="page-shell">
+    <header class="site-header">
+      <div>
+        <h1>PinBench</h1>
+        <p class="subtitle">Embedded Hardware Pinout, Electrical DRC &amp; Power Budget Workbench</p>
+      </div>
+      <div class="header-meta">
+        <span class="meta-pill">Boards: ESP32-S3 / STM32F411 / UNO R4</span>
+        <span class="meta-pill">Zero-key DRC + Open Agentic Web</span>
+      </div>
+    </header>
+
+    <div class="preset-bar" aria-label="Reference hardware presets">
+      <span class="preset-label">Presets:</span>
+      <button type="button" class="btn" data-preset="esp32-weather-node">ESP32-S3 Weather Node</button>
+      <button type="button" class="btn" data-preset="stm32-can-logger">STM32F411 CAN Logger</button>
+      <button type="button" class="btn" data-preset="fault-showcase">Fault Demo (DRC Errors)</button>
+    </div>
+
+    <section class="metrics-strip" aria-label="Live hardware telemetry">
+      <div class="metric-box" id="metric-drc-card" data-status="PASS">
+        <div class="metric-label">Electrical DRC</div>
+        <div class="metric-val" id="metric-drc">PASS</div>
+        <div class="metric-sub" id="metric-drc-sub">0 errors, 0 warnings</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Peak Current Draw</div>
+        <div class="metric-val" id="metric-peak">0 mA</div>
+        <div class="metric-sub" id="metric-ldo">3.3V LDO load</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Est. Battery Runtime</div>
+        <div class="metric-val" id="metric-runtime">0 h</div>
+        <div class="metric-sub" id="metric-runtime-sub">0 days avg</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Unit BOM Estimate</div>
+        <div class="metric-val" id="metric-bom">$0.00</div>
+        <div class="metric-sub" id="metric-bom-sub">0 items</div>
+      </div>
+    </section>
+
+    <main class="workbench-grid">
+      <div>
+        <section class="panel" aria-labelledby="board-heading">
+          <h2 id="board-heading">1. Target MCU Board &amp; Power Profile</h2>
+          <div class="controls-grid">
+            <div class="field">
+              <label for="board-select">Development Board</label>
+              <select id="board-select"></select>
+            </div>
+            <div class="field">
+              <label for="wifi-toggle">Radio State</label>
+              <div class="field-inline">
+                <input type="checkbox" id="wifi-toggle">
+                <span>Enable Wi-Fi / BLE radio</span>
+              </div>
+              <div class="field-hint" id="wifi-note"></div>
+            </div>
+            <div class="field">
+              <label for="battery-mah">Battery Capacity (mAh)</label>
+              <input type="number" id="battery-mah" min="100" max="50000" step="100" value="2500">
+            </div>
+            <div class="field">
+              <label for="duty-cycle">Active Duty Cycle: <span id="duty-cycle-val" class="mono">10%</span></label>
+              <input type="range" id="duty-cycle" min="1" max="100" value="10">
+              <div class="field-hint">Remaining time runs in MCU deep sleep (85% usable LiPo capacity).</div>
+            </div>
+          </div>
+          <div id="pinout-svg-host"></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#1B4965"></i>Assigned GPIO</span>
+            <span><i class="swatch" style="background:#9A5B13"></i>Strapping/Debug Warn</span>
+            <span><i class="swatch" style="background:#B42318"></i>Electrical Error</span>
+            <span><i class="swatch" style="background:#E2E6EA"></i>Free Pin</span>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="peripherals-heading">
+          <h2 id="peripherals-heading">2. Peripheral Wiring Matrix</h2>
+          <div class="table-wrap">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Use</th>
+                  <th>Module &amp; Bus</th>
+                  <th class="num">Active</th>
+                  <th class="num">Unit</th>
+                  <th>Assigned Pins</th>
+                </tr>
+              </thead>
+              <tbody id="peripherals-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div>
+        <section class="panel" aria-labelledby="drc-heading">
+          <h2 id="drc-heading">3. Electrical DRC Audit</h2>
+          <div id="drc-findings"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="code-heading">
+          <h2 id="code-heading">4. Generated Firmware Artifacts</h2>
+          <div class="code-toolbar">
+            <div class="tab-group">
+              <button type="button" id="tab-header" class="btn active">board_pins.h</button>
+              <button type="button" id="tab-pio" class="btn">platformio.ini</button>
+            </div>
+            <button type="button" id="copy-code-btn" class="btn">Copy code</button>
+          </div>
+          <pre id="firmware-code" class="code-block"></pre>
+        </section>
+
+        <section class="panel" aria-labelledby="seal-heading">
+          <h2 id="seal-heading">5. Seal Build Dossier (SHA-256 Sign-Off)</h2>
+          <p class="field-hint">Refuses designs with open DRC errors. Produces a simulated browser-local Web Crypto SHA-256 engineering dossier; no parts are purchased.</p>
+          <form id="seal-form">
+            <div class="seal-grid">
+              <div class="field">
+                <label for="seal-requester">Engineer / Requester Name</label>
+                <input type="text" id="seal-requester" maxlength="80" placeholder="e.g. Tran Hoai Phu" required>
+              </div>
+              <div class="field">
+                <label for="seal-project">Project Label</label>
+                <input type="text" id="seal-project" maxlength="80" placeholder="e.g. Field Node Rev A" required>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom: 10px;">
+              <label for="seal-notes">Bench Sign-Off Notes (optional)</label>
+              <input type="text" id="seal-notes" maxlength="200" placeholder="e.g. Verify 470uF bulk cap on 3V3 rail">
+            </div>
+            <button type="submit" class="btn btn-primary">Seal Build Dossier</button>
+          </form>
+          <div id="seal-feedback" role="status"></div>
+          <div id="latest-dossier"></div>
+        </section>
+      </div>
+    </main>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask PinBench Agent Network</h2>
+      <p>Coordinate pinout wiring, fix electrical DRC faults, size LiPo battery budgets, seal a SHA-256 build dossier, or ask Pricing Beacon for IoT cloud and AI inference cost estimates.</p>
+      <p class="assistant-note">Your chat messages and this workbench's hardware state go to the LLM provider you configure in AI model settings below. You explicitly confirm any irreversible dossier sign-off or cross-site peer request before it runs.</p>
+      <p id="assistant-status" role="status">Connecting the assistant... If this message stays, the assistant could not load. You can still use the workbench directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>
+        PinBench publishes an Open Agentic Web manifest (<a href="./agent-manifest.json">agent-manifest.json</a>) and shares read-only hardware DRC auditing to peer agentic websites through its action bridge.
+        Optional cloud/AI fleet operating cost estimates consult <a href="https://pricing-beacon-hub.github.io/" target="_blank" rel="noopener noreferrer">Pricing Beacon</a> after visitor consent.
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
